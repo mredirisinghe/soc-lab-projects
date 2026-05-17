@@ -1,0 +1,83 @@
+# COMMANDS USED DURING INVESTIGATION
+
+```bash id="jqv99e"
+# ================================
+# SSH BRUTE-FORCE LAB COMMANDS
+# ================================
+
+# ---------- METASPLOITABLE 2 ----------
+
+# Check IP address
+ifconfig
+
+# Start SSH service
+/etc/init.d/ssh start
+
+# Verify SSH service is running
+ps aux | grep sshd
+
+# View authentication logs
+sudo cat /var/log/auth.log
+
+# Filter failed SSH login attempts
+sudo grep "Failed password" /var/log/auth.log
+
+# Count total failed login attempts
+sudo grep "Failed password" /var/log/auth.log | wc -l
+
+# Extract attacker IP addresses
+sudo grep "Failed password" /var/log/auth.log | awk '{print $(NF-3)}'
+
+# Count attacks per IP address
+sudo grep "Failed password" /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c
+
+# Identify targeted usernames
+sudo grep "Failed password" /var/log/auth.log | awk '{print $9}' | sort | uniq -c
+
+# Check successful SSH logins
+sudo grep "Accepted password" /var/log/auth.log
+
+# Check SSH sessions opened
+sudo grep "session opened" /var/log/auth.log
+
+
+# ---------- KALI LINUX ----------
+
+# Check Kali IP address
+ifconfig
+
+# Manual SSH connection test
+ssh -o MACs=hmac-sha1,hmac-md5 \
+-o KexAlgorithms=+diffie-hellman-group1-sha1 \
+-o HostKeyAlgorithms=+ssh-rsa \
+msfadmin@10.43.X.X
+
+# Create password wordlist
+nano passwords.txt
+
+# Hydra ftp brute-force attack
+hydra -l msfadmin -P passwords.txt 10.43.X.X ftp 
+
+# Alternative Hydra command with compatibility options
+hydra -V -f -l msfadmin -P passwords.txt ssh://10.43.X.X
+
+# Verify network connectivity
+ping 10.43.X.X
+ping 10.43.X.X
+```
+---
+
+# PURPOSE OF COMMANDS
+
+| Command Type  | Purpose                          |
+| ------------- | -------------------------------- |
+| `ifconfig`    | Identify VM IP addresses         |
+| `ssh`         | Test SSH connectivity            |
+| `hydra`       | Simulate brute-force attack      |
+| `grep`        | Filter authentication logs       |
+| `awk`         | Extract IPs and usernames        |
+| `wc -l`       | Count failed attempts            |
+| `sort / uniq` | Analyze repeated attack patterns |
+| `ps aux`      | Verify SSH service status        |
+
+

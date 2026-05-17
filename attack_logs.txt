@@ -1,0 +1,266 @@
+# SSH BRUTE-FORCE INCIDENT REPORT
+
+## INCIDENT SUMMARY
+
+| Field                | Details                       |
+| -------------------- | ----------------------------- |
+| Incident Type        | SSH Brute-Force Attack        |
+| Severity             | Medium                        |
+| Status               | Blocked / Unsuccessful        |
+| Detection Method     | Authentication Log Analysis   |
+| Analysis Environment | Kali Linux + Metasploitable 2 |
+| Attack Tool Used     | Hydra                         |
+
+---
+
+# INCIDENT OVERVIEW
+
+A brute-force attack targeting the SSH service on the Metasploitable 2 virtual machine was detected during security monitoring activities. The attack originated from the Kali Linux attacker machine using the Hydra password-cracking tool. Multiple failed login attempts were recorded against several usernames over SSH port 22.
+
+The activity matched the characteristics of an automated password guessing attack due to:
+
+* repeated authentication failures,
+* rapid login attempts,
+* multiple targeted usernames,
+* and a single repeated source IP address.
+
+No successful unauthorized access was identified during the investigation.
+
+---
+
+# ATTACK DETAILS
+
+| Item                  | Information              |
+| --------------------- | ------------------------ |
+| Attacker Machine      | Kali Linux               |
+| Victim Machine        | Metasploitable 2         |
+| Attack Method         | SSH Password Brute Force |
+| Attack Tool           | Hydra                    |
+| Target Service        | SSH                      |
+| Target Port           | 22                       |
+| Total Failed Attempts | 30                       |
+| Attack Status         | Failed                   |
+| Authentication Result | No Successful Login      |
+
+---
+
+# NETWORK INFORMATION
+
+| System      | IP Address     |
+| ----------- | -------------- |
+| Attacker IP | 10.43.X.X   |
+| Victim IP   | 10.43.X.X    |
+
+---
+
+# TARGETED USERNAMES
+
+The attacker attempted authentication using several common usernames frequently targeted during brute-force attacks:
+
+* admin
+* root
+* guest
+* test
+* msfadmin
+
+These usernames are commonly used in dictionary-based attacks because they are default or weak administrative account names.
+
+---
+
+# LOG ANALYSIS
+
+Authentication logs located in:
+
+```bash id="mfh5ae"
+/var/log/auth.log
+```
+
+were analyzed to identify failed login attempts.
+
+## Commands Used During Investigation
+
+### View failed SSH logins
+
+```bash id="nyf9ak"
+sudo grep "Failed password" /var/log/auth.log
+```
+
+### Count total failed attempts
+
+```bash id="y2orjq"
+sudo grep "Failed password" /var/log/auth.log | wc -l
+```
+
+### Identify attacker IP addresses
+
+```bash id="1b6g7f"
+sudo grep "Failed password" /var/log/auth.log | awk '{print $(NF-3)}'
+```
+
+### Identify targeted usernames
+
+```bash id="33vf4s"
+sudo grep "Failed password" /var/log/auth.log | awk '{print $9}'
+```
+
+---
+# COMMANDS USED DURING INVESTIGATION
+
+```bash id="jqv99e"
+# ================================
+# SSH BRUTE-FORCE LAB COMMANDS
+# ================================
+
+# ---------- METASPLOITABLE 2 ----------
+
+# Check IP address
+ifconfig
+
+# Start SSH service
+/etc/init.d/ssh start
+
+# Verify SSH service is running
+ps aux | grep sshd
+
+# View authentication logs
+sudo cat /var/log/auth.log
+
+# Filter failed SSH login attempts
+sudo grep "Failed password" /var/log/auth.log
+
+# Count total failed login attempts
+sudo grep "Failed password" /var/log/auth.log | wc -l
+
+# Extract attacker IP addresses
+sudo grep "Failed password" /var/log/auth.log | awk '{print $(NF-3)}'
+
+# Count attacks per IP address
+sudo grep "Failed password" /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c
+
+# Identify targeted usernames
+sudo grep "Failed password" /var/log/auth.log | awk '{print $9}' | sort | uniq -c
+
+# Check successful SSH logins
+sudo grep "Accepted password" /var/log/auth.log
+
+# Check SSH sessions opened
+sudo grep "session opened" /var/log/auth.log
+
+
+# ---------- KALI LINUX ----------
+
+# Check Kali IP address
+ifconfig
+
+# Manual SSH connection test
+ssh -o MACs=hmac-sha1,hmac-md5 \
+-o KexAlgorithms=+diffie-hellman-group1-sha1 \
+-o HostKeyAlgorithms=+ssh-rsa \
+msfadmin@10.43.X.X
+
+# Create password wordlist
+nano passwords.txt
+
+# Hydra ftp brute-force attack
+hydra -l msfadmin -P passwords.txt 10.43.X.X ftp 
+
+# Alternative Hydra command with compatibility options
+hydra -V -f -l msfadmin -P passwords.txt ssh://10.43.X.X
+
+# Verify network connectivity
+ping 10.43.X.X
+ping 10.43.X.X
+```
+---
+
+# PURPOSE OF COMMANDS
+
+| Command Type  | Purpose                          |
+| ------------- | -------------------------------- |
+| `ifconfig`    | Identify VM IP addresses         |
+| `ssh`         | Test SSH connectivity            |
+| `hydra`       | Simulate brute-force attack      |
+| `grep`        | Filter authentication logs       |
+| `awk`         | Extract IPs and usernames        |
+| `wc -l`       | Count failed attempts            |
+| `sort / uniq` | Analyze repeated attack patterns |
+| `ps aux`      | Verify SSH service status        |
+
+
+
+# SAMPLE LOG EVIDENCE
+
+I Attached Screenshots
+
+# ATTACK ANALYSIS
+
+The observed activity strongly indicates an automated brute-force attack using Hydra against the SSH service.
+
+Indicators supporting this conclusion include:
+
+* High volume of failed login attempts
+* Rapid authentication requests within a short timeframe
+* Multiple common username attempts
+* Repeated requests from a single source IP
+* Sequential password guessing behavior
+
+The attacker attempted to gain unauthorized access by testing multiple username and password combinations against the SSH authentication service.
+
+---
+
+# IMPACT ASSESSMENT
+
+| Assessment Area     | Result         |
+| ------------------- | -------------- |
+| Unauthorized Access | Not Detected   |
+| System Compromise   | No Evidence    |
+| Data Exposure       | None           |
+| Service Disruption  | Minimal        |
+| Credential Exposure | Attempted Only |
+
+The brute-force attempts were unsuccessful, and no evidence of compromise or privilege escalation was identified during the investigation.
+
+---
+
+# MITIGATION RECOMMENDATIONS
+
+The following defensive measures are recommended to reduce the risk of future SSH brute-force attacks:
+
+1. Install and configure Fail2Ban
+2. Disable root SSH login
+3. Enforce strong password policies
+4. Use SSH key-based authentication
+5. Implement multi-factor authentication (MFA)
+6. Restrict SSH access using firewall rules
+7. Change default SSH port from 22
+8. Monitor authentication logs regularly
+9. Configure intrusion detection alerts
+10. Limit login retries and connection rates
+
+---
+
+# CONCLUSION
+
+The investigation confirmed a simulated SSH brute-force attack conducted using Hydra against the Metasploitable 2 SSH service. The attack generated multiple failed authentication attempts but did not result in successful unauthorized access.
+
+The incident demonstrates the importance of:
+
+* authentication monitoring,
+* log analysis,
+* brute-force detection,
+* and proactive SSH hardening practices.
+
+This lab successfully simulated a real-world SOC analyst workflow involving attack detection, evidence collection, incident analysis, and reporting.
+
+---
+
+
+# PREPARED BY
+
+| Field           | Information                          |
+| --------------- | ------------------------------------ |
+| Analyst Name    | M.P.J.K Edirisinghe                  |
+| Role            | SOC Analyst (Training Lab)           |
+| Lab Environment | Kali Linux + Metasploitable 2        |
+| Project         | SSH Brute-Force Detection & Analysis |
+| Date            | May 18, 2026                         |

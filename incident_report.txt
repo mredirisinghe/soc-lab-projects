@@ -1,0 +1,44 @@
+=====================================
+SSH BRUTE-FORCE INCIDENT REPORT
+=====================================
+
+INCIDENT SUMMARY
+----------------
+Attack Type: SSH Brute Force
+Severity: Medium
+Status: Blocked
+
+ATTACK DETAILS
+--------------
+Attacker IP: 10.43.X.X
+Victim IP: 10.43.X.X
+Target Service: SSH Port 22
+Failed Attempts: 30
+
+TARGETED USERS
+--------------
+admin
+root
+guest
+test
+msfadmin
+
+LOG EVIDENCE
+------------
+Failed password for invalid user admin
+Failed password for invalid user root
+
+ANALYSIS
+--------
+Attack pattern indicates automated brute-force activity.
+
+RECOMMENDATIONS
+---------------
+1. Enable Fail2Ban
+2. Use SSH keys
+3. Disable root login
+4. Use strong passwords
+5. Monitor authentication logs
+
+Prepared By:
+SOC Analyst - M.P.J.K Edirisinghe
